@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hackathon E-Learning Platform</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,Arial}
+body{background:linear-gradient(135deg,#eef2ff,#fdf2f8);display:flex;min-height:100vh;transition:.3s}
+
+/* ===== Sidebar ===== */
+.sidebar{
+  width:250px;
+  background:linear-gradient(180deg,#4f46e5,#6366f1);
+  color:#fff;
+  padding:22px;
+}
+.sidebar h2{margin-bottom:20px}
+.sidebar button{
+  width:100%;padding:11px;margin-bottom:10px;
+  border:none;border-radius:10px;
+  background:rgba(255,255,255,.18);
+  color:#fff;cursor:pointer;transition:.25s
+}
+.sidebar button:hover{background:rgba(255,255,255,.35)}
+
+/* ===== Main ===== */
+.main{flex:1;padding:24px}
+
+/* ===== Topbar ===== */
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:18px
+}
+.search{
+  padding:10px 14px;border-radius:8px;border:1px solid #ccc;width:240px
+}
+
+/* ===== Cards ===== */
+.course-item{
+  background:#fff;padding:18px;border-radius:16px;
+  margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;
+  box-shadow:0 10px 24px rgba(0,0,0,.08);transition:.25s
+}
+.course-item:hover{transform:translateY(-4px)}
+
+.btn{
+  border:none;padding:8px 14px;border-radius:8px;
+  cursor:pointer;margin-left:6px;font-weight:600
+}
+.enroll{background:#10b981;color:#fff}
+.continue{background:#4f46e5;color:#fff}
+
+/* ===== Progress ===== */
+.progress{height:6px;background:#e5e7eb;border-radius:10px;margin-top:6px;overflow:hidden}
+.progress-bar{height:100%;background:#4f46e5;border-radius:10px;transition:width .6s}
+
+/* ===== Forms ===== */
+.form-box{
+  max-width:420px;margin:auto;background:#fff;padding:30px;
+  border-radius:18px;box-shadow:0 15px 35px rgba(0,0,0,.12)
+}
+.form-box input{
+  width:100%;padding:11px;margin:8px 0;border:1px solid #ccc;border-radius:8px
+}
+
+/* ===== Views ===== */
+.view{display:none}
+.active{display:block}
+
+.course-view{
+  background:#fff;padding:36px;border-radius:18px;
+  box-shadow:0 15px 35px rgba(0,0,0,.12)
+}
+
+.my-course{
+  background:#fff;padding:18px;border-radius:14px;
+  margin-bottom:14px;box-shadow:0 8px 22px rgba(0,0,0,.08)
+}
+
+/* ===== Toast ===== */
+.toast{
+  position:fixed;bottom:20px;right:20px;
+  background:#111;color:#fff;padding:12px 18px;
+  border-radius:8px;opacity:0;transition:.4s
+}
+.toast.show{opacity:1}
+
+/* ===== Dark ===== */
+.dark body{background:#0f172a}
+.dark .course-item,
+.dark .form-box,
+.dark .course-view,
+.dark .my-course{background:#1f2937;color:#fff}
+
+@media(max-width:900px){.sidebar{display:none}}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+  <h2>🎓 E-Learn</h2>
+  <button onclick="showView('dashboardView')">Dashboard</button>
+  <button onclick="showMyCourses()">My Courses</button>
+  <button onclick="toggleDark()">🌙 Dark Mode</button>
+  <button onclick="logout()">Logout</button>
+</div>
+
+<div class="main">
+
+<div class="topbar">
+  <input id="searchInput" class="search" placeholder="Search courses…">
+  <div>👤 <span id="userLabel">Guest</span></div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardView" class="view active">
+  <h2 style="margin-bottom:16px">📚 Course Catalog</h2>
+  <div id="courseList"></div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginView" class="view">
+  <div class="form-box">
+    <h3>Login</h3>
+    <input id="loginUser" placeholder="Username">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button class="btn continue" onclick="login()">Login</button>
+    <hr style="margin:18px 0">
+    <h4>New User</h4>
+    <input id="regUser" placeholder="Create Username">
+    <input id="regPass" type="password" placeholder="Create Password">
+    <button class="btn enroll" onclick="register()">Register</button>
+  </div>
+</div>
+
+<!-- COURSE -->
+<div id="courseView" class="view">
+  <div class="course-view">
+    <h1 id="courseTitle"></h1>
+    <p id="courseDesc" style="margin-top:12px;color:#555;line-height:1.6"></p>
+    <button class="btn continue" onclick="simulateProgress()" style="margin-top:18px">▶ Mark Progress</button>
+    <button class="btn continue" onclick="showView('dashboardView')" style="margin-top:18px">⬅ Back</button>
+  </div>
+</div>
+
+<!-- MY COURSES -->
+<div id="myCoursesView" class="view">
+  <h2 style="margin-bottom:16px">✅ My Learning</h2>
+  <div id="enrolledList"></div>
+</div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ===== Data ===== */
+const courses=[
+{name:"Embedded Systems",instructor:"Dr. Kumar",progress:20},
+{name:"IoT Fundamentals",instructor:"Prof. Meena",progress:40},
+{name:"AI Basics",instructor:"Dr. Ravi",progress:10}
+];
+
+const desc={
+"Embedded Systems":"Build real embedded products using microcontrollers and RTOS.",
+"IoT Fundamentals":"Connect sensors to cloud and build smart IoT systems.",
+"AI Basics":"Start your AI journey with ML fundamentals."
+};
+
+let selectedCourse=null;
+
+/* ===== Toast ===== */
+function toast(msg){
+const t=document.getElementById("toast");
+t.textContent=msg;
+t.classList.add("show");
+setTimeout(()=>t.classList.remove("show"),2000);
+}
+
+/* ===== Views ===== */
+function showView(id){
+document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+/* ===== Render ===== */
+function renderCourses(filter=""){
+const list=document.getElementById("courseList");
+list.innerHTML="";
+courses
+.filter(c=>c.name.toLowerCase().includes(filter.toLowerCase()))
+.forEach(c=>{
+list.innerHTML+=`
+<div class="course-item">
+<div>
+<strong>${c.name}</strong><br>
+<small>${c.instructor}</small>
+<div class="progress">
+<div class="progress-bar" style="width:${c.progress}%"></div>
+</div>
+</div>
+<div>
+<button class="btn enroll" onclick="startEnroll('${c.name}')">Enroll</button>
+<button class="btn continue" onclick="openCourse('${c.name}')">Continue</button>
+</div>
+</div>`;
+});
+}
+
+/* ===== Auth ===== */
+function register(){
+const u=regUser.value.trim();
+const p=regPass.value.trim();
+if(!u||!p)return toast("Enter credentials");
+localStorage.setItem("user",JSON.stringify({u,p}));
+updateUserLabel();
+toast("Registered & logged in");
+showView("dashboardView");
+if(selectedCourse)enrollCourse(selectedCourse);
+}
+
+function login(){
+const u=loginUser.value.trim();
+const p=loginPass.value.trim();
+const saved=JSON.parse(localStorage.getItem("user")||"null");
+if(!saved)return toast("Register first");
+if(saved.u===u&&saved.p===p){
+toast("Login success");
+updateUserLabel();
+showView("dashboardView");
+if(selectedCourse)enrollCourse(selectedCourse);
+}else toast("Invalid credentials");
+}
+
+function logout(){
+localStorage.removeItem("user");
+updateUserLabel();
+toast("Logged out");
+}
+
+/* ===== Enrollment ===== */
+function startEnroll(name){
+selectedCourse=name;
+if(!localStorage.getItem("user"))showView("loginView");
+else enrollCourse(name);
+}
+
+function enrollCourse(name){
+let enrolled=JSON.parse(localStorage.getItem("enrolled")||"[]");
+if(!enrolled.includes(name)){
+enrolled.push(name);
+localStorage.setItem("enrolled",JSON.stringify(enrolled));
+toast("Enrolled in "+name);
+}
+}
+
+/* ===== Course ===== */
+function openCourse(name){
+selectedCourse=name;
+courseTitle.textContent=name;
+courseDesc.textContent=desc[name]||"Coming soon";
+showView("courseView");
+}
+
+function simulateProgress(){
+let data=JSON.parse(localStorage.getItem("progress")||"{}");
+data[selectedCourse]=(data[selectedCourse]||0)+10;
+localStorage.setItem("progress",JSON.stringify(data));
+toast("Progress updated");
+}
+
+/* ===== My Courses ===== */
+function showMyCourses(){
+showView("myCoursesView");
+const list=document.getElementById("enrolledList");
+const enrolled=JSON.parse(localStorage.getItem("enrolled")||"[]");
+list.innerHTML=enrolled.length
+? enrolled.map(c=>`
+<div class="my-course">
+<strong>${c}</strong>
+<p style="margin-top:6px;color:#555">${desc[c]}</p>
+</div>`).join("")
+:"No courses enrolled yet.";
+}
+
+/* ===== Helpers ===== */
+function updateUserLabel(){
+const u=JSON.parse(localStorage.getItem("user")||"null");
+userLabel.textContent=u?u.u:"Guest";
+}
+
+searchInput.addEventListener("input",e=>renderCourses(e.target.value));
+function toggleDark(){document.documentElement.classList.toggle("dark")}
+
+/* ===== Init ===== */
+renderCourses();
+updateUserLabel();
+</script>
+
+</body>
+</html>
